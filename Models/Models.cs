@@ -1,5 +1,8 @@
 namespace AduinJember.Models;
 
+// Model adalah representasi tabel database di dalam kode C#.
+// Properti di class ini akan dipetakan ke kolom database melalui AppDbContext.
+
 public class User
 {
     public Guid IdUser { get; set; }
@@ -9,7 +12,7 @@ public class User
     public string? FotoProfil { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Navigation
+    // Relasi: satu user bisa membuat banyak laporan Sambat dan Gawat.
     public ICollection<Sambat> Sambats { get; set; } = [];
     public ICollection<Gawat> Gawats { get; set; } = [];
 }
@@ -24,7 +27,7 @@ public class Admin
     public string? FotoProfil { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Navigation
+    // Relasi: admin bisa menangani laporan dan membuat Woro-Woro.
     public ICollection<Sambat> Sambats { get; set; } = [];
     public ICollection<Gawat> Gawats { get; set; } = [];
     public ICollection<WoroWoro> WoroWoros { get; set; } = [];
@@ -42,16 +45,16 @@ public class Sambat
     public double? Longitude { get; set; }
     public string? AlamatLengkap { get; set; }
     public string Status { get; set; } = "menunggu";
-    public string? Kategori { get; set; }   // ← TAMBAH
+    public string? Kategori { get; set; }
     public bool IsSynced { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-    // Navigation
+
+    // Navigation property dipakai EF Core untuk mengambil data relasi.
     public User? User { get; set; }
     public Admin? Admin { get; set; }
-    public ICollection<RiwayatSambat> Riwayats { get; set; } = [];  // ← TAMBAH
+    public ICollection<RiwayatSambat> Riwayats { get; set; } = [];
 }
-
 
 public class Gawat
 {
@@ -65,7 +68,7 @@ public class Gawat
     public bool IsSynced { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Navigation
+    // User adalah pelapor, admin adalah petugas/admin yang menangani.
     public User? User { get; set; }
     public Admin? Admin { get; set; }
 }
@@ -80,7 +83,7 @@ public class WoroWoro
     public string? FotoUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Navigation
+    // Admin adalah pembuat informasi Woro-Woro.
     public Admin? Admin { get; set; }
 }
 
@@ -93,7 +96,8 @@ public class RiwayatSambat
     public string StatusBaru { get; set; } = string.Empty;
     public string? Catatan { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    // Navigation
+
+    // Riwayat menghubungkan laporan Sambat dengan admin yang mengubah status.
     public Sambat? Sambat { get; set; }
     public Admin? Admin { get; set; }
 }

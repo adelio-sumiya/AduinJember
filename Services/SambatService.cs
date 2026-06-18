@@ -8,6 +8,7 @@ public class SambatService(
     ISambatRepository repo,
     IRiwayatRepository riwayatRepo) : ISambatService
 {
+    // Daftar ini menjadi aturan bisnis agar status dan kategori tidak bebas diisi sembarang.
     private static readonly string[] ValidStatus =
         ["menunggu", "diproses", "ditindaklanjuti", "selesai", "ditolak"];
 
@@ -16,9 +17,11 @@ public class SambatService(
 
     public async Task<SambatDto> CreateAsync(Guid userId, CreateSambatRequest req)
     {
+        // Validasi kategori dilakukan sebelum data disimpan ke database.
         if (req.Kategori != null && !ValidKategori.Contains(req.Kategori))
             throw new ArgumentException($"Kategori tidak valid. Pilihan: {string.Join(", ", ValidKategori)}");
 
+        // Status awal setiap laporan baru adalah "menunggu".
         var sambat = new Sambat
         {
             IdUser = userId,
@@ -43,6 +46,7 @@ public class SambatService(
 
     public async Task<IEnumerable<SambatDto>> GetAllAsync(string? status, string? kategori)
     {
+        // Filter yang masuk dari query string tetap divalidasi agar nilai tidak valid ditolak.
         if (status != null && !ValidStatus.Contains(status))
             throw new ArgumentException($"Status tidak valid. Pilihan: {string.Join(", ", ValidStatus)}");
         if (kategori != null && !ValidKategori.Contains(kategori))
@@ -57,12 +61,15 @@ public class SambatService(
         if (!ValidStatus.Contains(status))
             throw new ArgumentException($"Status tidak valid. Pilihan: {string.Join(", ", ValidStatus)}");
 
+        // Ambil status lama dulu agar bisa dicatat ke tabel riwayat.
         var existing = await repo.GetByIdAsync(id)
             ?? throw new KeyNotFoundException("Laporan tidak ditemukan.");
         var statusLama = existing.Status;
 
+        // Update laporan utama: status baru dan admin yang menangani.
         var updated = await repo.UpdateStatusAsync(id, status, adminId);
 
+        // Setiap perubahan status disimpan sebagai audit trail.
         await riwayatRepo.CreateAsync(new RiwayatSambat
         {
             IdSambat = id,
@@ -79,6 +86,7 @@ public class SambatService(
 
     public async Task<IEnumerable<RiwayatSambatDto>> GetRiwayatAsync(string? kategori)
     {
+        // Kategori riwayat ikut divalidasi karena query join ke laporan Sambat.
         if (kategori != null && !ValidKategori.Contains(kategori))
             throw new ArgumentException($"Kategori tidak valid. Pilihan: {string.Join(", ", ValidKategori)}");
 
@@ -92,6 +100,7 @@ public class SambatService(
         return list.Select(MapRiwayatToDto);
     }
 
+    // Mapping entity ke DTO membuat response API tidak mengekspos seluruh object database.
     private static SambatDto MapToDto(Sambat s) => new(
         s.IdSambat, s.IdUser, s.IdAdmin,
         s.Judul, s.Deskripsi, s.FotoUrl,
@@ -100,6 +109,7 @@ public class SambatService(
         s.User?.Nama, s.User?.Email
     );
 
+    // Mapping riwayat menyertakan informasi admin dan laporan dari relasi EF Core.
     private static RiwayatSambatDto MapRiwayatToDto(RiwayatSambat r) => new(
         r.IdRiwayat, r.IdSambat, r.IdAdmin,
         r.StatusLama, r.StatusBaru, r.Catatan,

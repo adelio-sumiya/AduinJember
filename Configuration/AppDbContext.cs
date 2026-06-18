@@ -7,6 +7,7 @@ public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
+    // DbSet adalah pintu masuk EF Core untuk query dan manipulasi tiap tabel.
     public DbSet<User> Users => Set<User>();
     public DbSet<Admin> Admins => Set<Admin>();
     public DbSet<Sambat> Sambats => Set<Sambat>();
@@ -16,6 +17,7 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Mapping tabel users: data profil masyarakat yang memakai aplikasi.
         modelBuilder.Entity<User>(e =>
         {
             e.ToTable("users");
@@ -28,6 +30,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
         });
 
+        // Mapping tabel admins: data admin/petugas yang dapat mengelola laporan.
         modelBuilder.Entity<Admin>(e =>
         {
             e.ToTable("admins");
@@ -41,6 +44,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
         });
 
+        // Mapping tabel sambat: laporan masyarakat non-darurat.
         modelBuilder.Entity<Sambat>(e =>
         {
             e.ToTable("sambat");
@@ -59,12 +63,16 @@ public class AppDbContext : DbContext
             e.Property(x => x.IsSynced).HasColumnName("is_synced");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
             e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+
+            // Jika user/admin dihapus, laporan tidak ikut hilang.
+            // Foreign key cukup diset null agar data laporan tetap tersimpan.
             e.HasOne(x => x.User).WithMany(u => u.Sambats)
                 .HasForeignKey(x => x.IdUser).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Admin).WithMany(a => a.Sambats)
                 .HasForeignKey(x => x.IdAdmin).OnDelete(DeleteBehavior.SetNull);
         });
 
+        // Mapping tabel gawat: laporan darurat yang membutuhkan lokasi GPS.
         modelBuilder.Entity<Gawat>(e =>
         {
             e.ToTable("gawat");
@@ -78,12 +86,15 @@ public class AppDbContext : DbContext
             e.Property(x => x.Status).HasColumnName("status").HasDefaultValue("Mencari Bantuan");
             e.Property(x => x.IsSynced).HasColumnName("is_synced");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
+
+            // Laporan darurat tetap disimpan walaupun data user/admin dihapus.
             e.HasOne(x => x.User).WithMany(u => u.Gawats)
                 .HasForeignKey(x => x.IdUser).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Admin).WithMany(a => a.Gawats)
                 .HasForeignKey(x => x.IdAdmin).OnDelete(DeleteBehavior.SetNull);
         });
 
+        // Mapping tabel woro_woro: informasi publik yang dibuat oleh admin.
         modelBuilder.Entity<WoroWoro>(e =>
         {
             e.ToTable("woro_woro");
@@ -99,6 +110,7 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.IdAdmin).OnDelete(DeleteBehavior.SetNull);
         });
 
+        // Mapping tabel riwayat_sambat: audit trail perubahan status laporan.
         modelBuilder.Entity<RiwayatSambat>(e =>
         {
             e.ToTable("riwayat_sambat");
@@ -110,6 +122,9 @@ public class AppDbContext : DbContext
             e.Property(x => x.StatusBaru).HasColumnName("status_baru").IsRequired();
             e.Property(x => x.Catatan).HasColumnName("catatan");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
+
+            // Jika laporan Sambat dihapus, riwayatnya ikut dihapus karena
+            // riwayat tidak punya makna tanpa laporan induknya.
             e.HasOne(x => x.Sambat).WithMany(s => s.Riwayats)
                 .HasForeignKey(x => x.IdSambat).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Admin).WithMany()

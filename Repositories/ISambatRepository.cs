@@ -2,6 +2,7 @@ using AduinJember.Models;
 
 namespace AduinJember.Repositories;
 
+// Kontrak akses data untuk tabel sambat.
 public interface ISambatRepository
 {
     Task<Sambat?> GetByIdAsync(Guid id);

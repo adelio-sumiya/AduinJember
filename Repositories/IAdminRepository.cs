@@ -2,6 +2,7 @@ using AduinJember.Models;
 
 namespace AduinJember.Repositories;
 
+// Kontrak akses data untuk tabel admins, termasuk pengecekan role admin.
 public interface IAdminRepository
 {
     Task<Admin?> GetByIdAsync(Guid id);

@@ -2,6 +2,7 @@ using AduinJember.Models;
 
 namespace AduinJember.Repositories;
 
+// Kontrak akses data untuk tabel riwayat_sambat.
 public interface IRiwayatRepository
 {
     Task<IEnumerable<RiwayatSambat>> GetAllAsync(string? kategori = null);

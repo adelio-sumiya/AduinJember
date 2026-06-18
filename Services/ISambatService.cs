@@ -2,6 +2,8 @@ using AduinJember.DTOs;
 
 namespace AduinJember.Services;
 
+// Kontrak service untuk fitur Sambat: membuat laporan, membaca laporan,
+// mengubah status, dan membaca riwayat perubahan status.
 public interface ISambatService
 {
     Task<SambatDto> CreateAsync(Guid userId, CreateSambatRequest request);

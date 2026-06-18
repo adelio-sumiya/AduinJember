@@ -9,15 +9,18 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Settings ──────────────────────────────────────────
+// Mengambil konfigurasi Supabase dari appsettings.json agar URL dan API key
+// tidak ditulis langsung di dalam kode program.
 var supabaseSettings = builder.Configuration.GetSection("Supabase").Get<SupabaseSettings>()!;
 builder.Services.Configure<SupabaseSettings>(builder.Configuration.GetSection("Supabase"));
 
-// ── Database (EF Core + Supabase PostgreSQL) ──────────
+// Mendaftarkan AppDbContext sebagai penghubung Entity Framework Core ke
+// database PostgreSQL yang dipakai oleh Supabase.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// ── Supabase Client ───────────────────────────────────
+// Client ini digunakan service untuk menjalankan fitur Supabase Auth
+// seperti register dan login.
 builder.Services.AddScoped<Supabase.Client>(_ =>
     new Supabase.Client(
         supabaseSettings.Url,
@@ -25,7 +28,8 @@ builder.Services.AddScoped<Supabase.Client>(_ =>
         new Supabase.SupabaseOptions { AutoConnectRealtime = false }
     ));
 
-// ── JWT Authentication (validasi Supabase JWT) ────────
+// Konfigurasi autentikasi JWT. Token yang dikirim dari aplikasi client
+// harus berasal dari Supabase Auth dan memiliki audience "authenticated".
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -44,21 +48,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// ── Repositories ──────────────────────────────────────
+// Repository berisi akses langsung ke database. Controller tidak menyentuh
+// database langsung agar struktur kode lebih rapi.
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ISambatRepository, SambatRepository>();
 builder.Services.AddScoped<IGawatRepository, GawatRepository>();
 builder.Services.AddScoped<IWoroWoroRepository, WoroWoroRepository>();
-builder.Services.AddScoped<IRiwayatRepository, RiwayatRepository>();  // ← TAMBAH
+builder.Services.AddScoped<IRiwayatRepository, RiwayatRepository>();
 
-// ── Services ──────────────────────────────────────────
+// Service berisi aturan bisnis aplikasi, misalnya validasi kategori,
+// pengecekan role, dan mapping data ke DTO.
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISambatService, SambatService>();
 builder.Services.AddScoped<IGawatService, GawatService>();
 builder.Services.AddScoped<IWoroWoroService, WoroWoroService>();
 
-// ── Controllers & Swagger ─────────────────────────────
+// Controller menerima HTTP request. Swagger dipakai untuk dokumentasi dan
+// pengujian endpoint API dari browser.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -70,7 +77,7 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Backend API untuk aplikasi pelaporan digital Aduin Jember"
     });
 
-    // Tombol Authorize di Swagger UI
+    // Menampilkan tombol Authorize di Swagger UI untuk memasukkan Bearer token.
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -89,7 +96,7 @@ builder.Services.AddSwaggerGen(c =>
                 Reference = new OpenApiReference
                 {
                     Type = ReferenceType.SecurityScheme,
-                    Id   = "Bearer"
+                    Id = "Bearer"
                 }
             },
             Array.Empty<string>()
@@ -97,27 +104,30 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// ── CORS (untuk Flutter/web) ──────────────────────────
+// CORS mengizinkan aplikasi frontend, misalnya Flutter Web, mengakses API ini.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
         policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
-// ═════════════════════════════════════════════════════
+// Setelah semua dependency didaftarkan, aplikasi ASP.NET dibangun.
 var app = builder.Build();
-// ═════════════════════════════════════════════════════
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Aduin Jember API v1");
-    c.RoutePrefix = string.Empty; // Swagger di root URL
+    c.RoutePrefix = string.Empty; // Swagger tampil di root URL, contoh: http://localhost:xxxx
 });
 
 app.UseCors("AllowAll");
 
-// Middleware urutan penting: Exception → JWT → Auth → Controllers
+// Urutan middleware penting:
+// 1. ExceptionMiddleware menangkap error agar response tetap berbentuk JSON.
+// 2. JwtMiddleware membaca token untuk menambahkan data user dan role.
+// 3. Authentication dan Authorization menjalankan proteksi endpoint.
+// 4. MapControllers mengarahkan request ke controller yang sesuai.
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseMiddleware<JwtMiddleware>();
 

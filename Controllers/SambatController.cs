@@ -11,9 +11,11 @@ namespace AduinJember.Controllers;
 [Authorize]
 public class SambatController(ISambatService sambatService) : ControllerBase
 {
+    // ID user diambil dari claim JWT yang sudah dipasang oleh JwtMiddleware.
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    // Admin boleh melihat/mengelola semua laporan, user biasa hanya miliknya sendiri.
     private bool IsAdmin =>
         User.IsInRole("service_role") || User.IsInRole("admin");
 
@@ -22,6 +24,7 @@ public class SambatController(ISambatService sambatService) : ControllerBase
     public async Task<ActionResult<ApiResponse<SambatDto>>> Create(
         [FromBody] CreateSambatRequest request)
     {
+        // User yang sedang login otomatis menjadi pemilik laporan.
         var result = await sambatService.CreateAsync(CurrentUserId, request);
         return Created($"/api/sambat/{result.IdSambat}",
             new ApiResponse<SambatDto>(true, "Laporan berhasil dikirim.", result));
@@ -33,6 +36,8 @@ public class SambatController(ISambatService sambatService) : ControllerBase
         [FromQuery] string? status,
         [FromQuery] string? kategori)
     {
+        // Endpoint yang sama menghasilkan data berbeda sesuai role:
+        // admin melihat semua laporan, user melihat laporan miliknya sendiri.
         IEnumerable<SambatDto> result = IsAdmin
             ? await sambatService.GetAllAsync(status, kategori)
             : await sambatService.GetByUserIdAsync(CurrentUserId);
@@ -46,6 +51,8 @@ public class SambatController(ISambatService sambatService) : ControllerBase
         Guid id, [FromBody] UpdateSambatStatusRequest request)
     {
         if (!IsAdmin) return Forbid();
+
+        // Update status dilakukan admin dan dicatat ke riwayat oleh service.
         var result = await sambatService.UpdateStatusAsync(
             id, request.Status, CurrentUserId, request.Catatan);
         return Ok(new ApiResponse<SambatDto>(true, "Status laporan diperbarui.", result));
@@ -56,6 +63,8 @@ public class SambatController(ISambatService sambatService) : ControllerBase
     public async Task<ActionResult<ApiResponse<object>>> Delete(Guid id)
     {
         if (!IsAdmin) return Forbid();
+
+        // Hanya admin yang boleh menghapus laporan.
         await sambatService.DeleteAsync(id);
         return Ok(new ApiResponse<object>(true, "Laporan berhasil dihapus.", null));
     }
@@ -66,6 +75,8 @@ public class SambatController(ISambatService sambatService) : ControllerBase
         [FromQuery] string? kategori)
     {
         if (!IsAdmin) return Forbid();
+
+        // Riwayat dapat difilter berdasarkan kategori laporan untuk kebutuhan monitoring.
         var result = await sambatService.GetRiwayatAsync(kategori);
         return Ok(new ApiResponse<IEnumerable<RiwayatSambatDto>>(true, "OK", result));
     }
@@ -75,6 +86,7 @@ public class SambatController(ISambatService sambatService) : ControllerBase
     public async Task<ActionResult<ApiResponse<IEnumerable<RiwayatSambatDto>>>> GetRiwayatBySambat(
         Guid id)
     {
+        // Menampilkan jejak perubahan status untuk satu laporan tertentu.
         var result = await sambatService.GetRiwayatBySambatAsync(id);
         return Ok(new ApiResponse<IEnumerable<RiwayatSambatDto>>(true, "OK", result));
     }

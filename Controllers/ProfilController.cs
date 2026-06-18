@@ -13,9 +13,11 @@ public class ProfilController(
     IUserRepository userRepo,
     IAdminRepository adminRepo) : ControllerBase
 {
+    // Semua endpoint profil membutuhkan user yang sudah login.
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    // Role admin ditentukan dari claim yang dibuat JwtMiddleware.
     private bool IsAdmin =>
         User.IsInRole("admin") || User.IsInRole("service_role");
 
@@ -23,6 +25,7 @@ public class ProfilController(
     [HttpGet]
     public async Task<ActionResult<ApiResponse<UserProfileDto>>> GetProfil()
     {
+        // Jika role admin, ambil data dari tabel admins.
         if (IsAdmin)
         {
             var admin = await adminRepo.GetByIdAsync(CurrentUserId)
@@ -33,6 +36,7 @@ public class ProfilController(
                 null, admin.FotoProfil, admin.CreatedAt)));
         }
 
+        // Jika bukan admin, ambil data dari tabel users.
         var user = await userRepo.GetByIdAsync(CurrentUserId)
             ?? throw new KeyNotFoundException("Profil user tidak ditemukan.");
 
@@ -45,9 +49,11 @@ public class ProfilController(
     [HttpPatch]
     public async Task<ActionResult<ApiResponse<UserProfileDto>>> UpdateProfil([FromBody] UpdateUserRequest request)
     {
+        // Endpoint update ini ditujukan untuk profil user biasa.
         var user = await userRepo.GetByIdAsync(CurrentUserId)
             ?? throw new KeyNotFoundException("User tidak ditemukan.");
 
+        // Hanya field yang dikirim frontend yang diubah; field null dibiarkan tetap.
         if (request.Nama        != null) user.Nama        = request.Nama;
         if (request.Nik         != null) user.Nik         = request.Nik;
         if (request.FotoProfil  != null) user.FotoProfil  = request.FotoProfil;
@@ -65,6 +71,7 @@ public class ProfilController(
     {
         if (!IsAdmin) return Forbid();
 
+        // Admin dapat melihat daftar seluruh user untuk kebutuhan monitoring.
         var users = await userRepo.GetAllAsync();
         var result = users.Select(u => new UserProfileDto(
             u.IdUser, u.Nama, u.Email, u.Nik, u.FotoProfil, u.CreatedAt));

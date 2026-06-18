@@ -9,10 +9,13 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
     {
         try
         {
+            // Lanjutkan request ke middleware/controller berikutnya.
             await next(context);
         }
         catch (Exception ex)
         {
+            // Semua error yang tidak tertangani dikumpulkan di sini supaya
+            // response API tetap konsisten dan tidak membocorkan stack trace.
             logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
             await HandleExceptionAsync(context, ex);
         }
@@ -22,6 +25,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
     {
         context.Response.ContentType = "application/json";
 
+        // Jenis exception dipetakan ke HTTP status code yang sesuai.
         var (statusCode, message) = ex switch
         {
             UnauthorizedAccessException => (HttpStatusCode.Unauthorized, "Akses ditolak."),
@@ -32,6 +36,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
 
         context.Response.StatusCode = (int)statusCode;
 
+        // Format JSON dibuat sama seperti response API lain: success, message, statusCode.
         var result = JsonSerializer.Serialize(new
         {
             success = false,

@@ -1,5 +1,6 @@
 namespace AduinJember.Configuration;
 
+// Model konfigurasi JWT jika aplikasi membutuhkan pengaturan token lokal.
 public class JwtSettings
 {
     public string Secret { get; set; } = string.Empty;

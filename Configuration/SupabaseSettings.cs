@@ -1,5 +1,6 @@
 namespace AduinJember.Configuration;
 
+// Model konfigurasi Supabase yang dibaca dari appsettings.json.
 public class SupabaseSettings
 {
     public string Url { get; set; } = string.Empty;

@@ -2,6 +2,7 @@ using AduinJember.Models;
 
 namespace AduinJember.Repositories;
 
+// Kontrak akses data untuk tabel woro_woro.
 public interface IWoroWoroRepository
 {
     Task<WoroWoro?> GetByIdAsync(Guid id);

@@ -2,6 +2,7 @@ using AduinJember.DTOs;
 
 namespace AduinJember.Services;
 
+// Kontrak service untuk fitur Gawat atau laporan darurat.
 public interface IGawatService
 {
     Task<GawatDto> CreateAsync(Guid userId, CreateGawatRequest request);

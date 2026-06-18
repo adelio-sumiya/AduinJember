@@ -12,9 +12,12 @@ public class AuthService(
     IUserRepository userRepo,
     IAdminRepository adminRepo) : IAuthService
 {
+    // AuthService menghubungkan Supabase Auth dengan tabel profil lokal.
+    // Supabase menyimpan akun/login, sedangkan tabel users/admins menyimpan profil aplikasi.
+
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
-        // 1. Daftarkan akun ke Supabase Auth
+        // 1. Daftarkan akun ke Supabase Auth agar user memiliki credential login.
         var session = await supabase.Auth.SignUp(request.Email, request.Password);
 
         if (session?.User == null)
@@ -22,7 +25,7 @@ public class AuthService(
 
         var uid = Guid.Parse(session.User.Id!);
 
-        // 2. Insert data ke tabel users
+        // 2. Simpan profil tambahan ke tabel users dengan ID yang sama dari Supabase.
         var user = new User
         {
             IdUser = uid,
@@ -43,7 +46,7 @@ public class AuthService(
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
-        // 1. Login ke Supabase Auth
+        // 1. Login divalidasi oleh Supabase Auth.
         var session = await supabase.Auth.SignIn(request.Email, request.Password);
 
         if (session?.User == null)
@@ -51,7 +54,7 @@ public class AuthService(
 
         var uid = Guid.Parse(session.User.Id!);
 
-        // 2. Cek apakah user adalah admin
+        // 2. Role admin ditentukan dari keberadaan ID user di tabel admins.
         var isAdmin = await adminRepo.IsAdminAsync(uid);
 
         if (isAdmin)
@@ -70,7 +73,7 @@ public class AuthService(
             );
         }
 
-        // 3. Ambil data user biasa
+        // 3. Jika bukan admin, ambil profil dari tabel users.
         var user = await userRepo.GetByIdAsync(uid)
             ?? throw new KeyNotFoundException("Data user tidak ditemukan.");
 
@@ -83,6 +86,7 @@ public class AuthService(
         );
     }
 
+    // Mapping dipisah agar bentuk response profil selalu konsisten.
     private static UserProfileDto MapUserToDto(User u) =>
         new(u.IdUser, u.Nama, u.Email, u.Nik, u.FotoProfil, u.CreatedAt);
 }

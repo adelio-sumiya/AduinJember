@@ -10,6 +10,7 @@ namespace AduinJember.Controllers;
 [Authorize]
 public class RiwayatController(ISambatService sambatService) : ControllerBase
 {
+    // Riwayat global hanya boleh dilihat admin.
     private bool IsAdmin =>
         User.IsInRole("service_role") || User.IsInRole("admin");
 
@@ -19,6 +20,8 @@ public class RiwayatController(ISambatService sambatService) : ControllerBase
         [FromQuery] string? kategori)
     {
         if (!IsAdmin) return Forbid();
+
+        // Mengambil seluruh audit trail perubahan status laporan Sambat.
         var result = await sambatService.GetRiwayatAsync(kategori);
         return Ok(new ApiResponse<IEnumerable<RiwayatSambatDto>>(true, "OK", result));
     }
@@ -28,6 +31,7 @@ public class RiwayatController(ISambatService sambatService) : ControllerBase
     public async Task<ActionResult<ApiResponse<IEnumerable<RiwayatSambatDto>>>> GetBySambat(
         Guid sambatId)
     {
+        // Mengambil riwayat satu laporan tertentu agar user/admin bisa melihat progresnya.
         var result = await sambatService.GetRiwayatBySambatAsync(sambatId);
         return Ok(new ApiResponse<IEnumerable<RiwayatSambatDto>>(true, "OK", result));
     }
